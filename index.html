@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Meu Bingo 3x3</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f3f8;
+    color: #222;
+    margin: 0;
+    padding: 25px 15px;
+    text-align: center;
+}
+
+.container {
+    max-width: 500px;
+    margin: auto;
+}
+
+h1 {
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #777;
+    margin-bottom: 25px;
+}
+
+.progress {
+    margin-bottom: 12px;
+    font-weight: bold;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    background: white;
+    border: 2px solid #ddd;
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: 0.2s;
+}
+
+.cell textarea {
+    flex: 1;
+    width: 100%;
+    resize: none;
+    border: none;
+    outline: none;
+    text-align: center;
+    font-size: 14px;
+    background: transparent;
+    font-family: inherit;
+}
+
+.cell.done {
+    background: #c9f7d8;
+    border-color: #20a45b;
+}
+
+.cell button {
+    border: none;
+    border-radius: 20px;
+    padding: 7px;
+    cursor: pointer;
+    background: #eee;
+}
+
+.cell.done button {
+    background: #20a45b;
+    color: white;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.actions button {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    font-weight: bold;
+    background: #333;
+    color: white;
+}
+
+#status {
+    margin-top: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    background: white;
+}
+
+#saved {
+    color: #777;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+@media (max-width: 350px) {
+    .grid {
+        gap: 5px;
+    }
+    .cell {
+        padding: 5px;
+    }
+    .cell textarea {
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🎯 O Meu Bingo</h1>
+    <p class="subtitle">Preenche, guarda e completa o teu bingo!</p>
+
+    <div class="progress" id="progress">0 / 9</div>
+
+    <div class="grid" id="grid"></div>
+
+    <div id="status">
+        Ainda não tens nenhuma casa marcada.
+    </div>
+
+    <div class="actions">
+        <button onclick="saveBingo()">💾 Guardar</button>
+        <button onclick="newBingo()">↻ Novo bingo</button>
+    </div>
+
+    <p id="saved">Ainda não guardado</p>
+
+</div>
+
+<script>
+
+const grid = document.getElementById("grid");
+
+let cells = Array.from({length: 9}, () => ({
+    text: "",
+    done: false
+}));
+
+const lines = [
+    [0,1,2],
+    [3,4,5],
+    [6,7,8],
+    [0,3,6],
+    [1,4,7],
+    [2,5,8],
+    [0,4,8],
+    [2,4,6]
+];
+
+// Desenhar a grelha
+function render() {
+
+    grid.innerHTML = "";
+
+    cells.forEach((cell, i) => {
+
+        const div = document.createElement("div");
+
+        div.className = "cell" + (cell.done ? " done" : "");
+
+        // Caixa de texto
+        const textarea = document.createElement("textarea");
+
+        textarea.placeholder = "Escreve aqui...";
+        textarea.maxLength = 100;
+        textarea.value = cell.text;
+
+        textarea.addEventListener("input", () => {
+            cells[i].text = textarea.value;
+            document.getElementById("saved").textContent =
+                "Alterações por guardar";
+        });
+
+        // Botão de marcar
+        const button = document.createElement("button");
+
+        button.textContent = cell.done ? "✓ FEITO" : "○ MARCAR";
+
+        button.onclick = () => {
+            cells[i].done = !cells[i].done;
+            render();
+        };
+
+        div.appendChild(textarea);
+        div.appendChild(button);
+
+        grid.appendChild(div);
+
+    });
+
+    updateProgress();
+}
+
+// Atualizar progresso e verificar Bingo
+function updateProgress() {
+
+    const completed = cells.filter(c => c.done).length;
+
+    document.getElementById("progress").textContent =
+        completed + " / 9";
+
+    const completedLines = lines.filter(line =>
+        line.every(i => cells[i].done)
+    );
+
+    const status = document.getElementById("status");
+
+    if (completed === 9) {
+
+        status.textContent = "🏆 BINGO COMPLETO! Parabéns!";
+
+    } else if (completedLines.length > 0) {
+
+        status.textContent =
+            "🎉 BINGO! Completaste " +
+            completedLines.length +
+            (completedLines.length === 1 ? " linha!" : " linhas!");
+
+    } else {
+
+        status.textContent =
+            completed + " de 9 quadrados concluídos.";
+
+    }
+
+}
+
+// Guardar bingo
+function saveBingo() {
+
+    localStorage.setItem("myBingo", JSON.stringify(cells));
+
+    document.getElementById("saved").textContent =
+        "✓ Bingo guardado com sucesso!";
+
+}
+
+// Carregar bingo guardado
+function loadBingo() {
+
+    const saved = localStorage.getItem("myBingo");
+
+    if (saved) {
+
+        try {
+            const data = JSON.parse(saved);
+
+            if (
+                Array.isArray(data) &&
+                data.length === 9 &&
+                data.every(c =>
+                    c &&
+                    typeof c.text === "string" &&
+                    typeof c.done === "boolean"
+                )
+            ) {
+                cells = data;
+                document.getElementById("saved").textContent =
+                    "✓ Bingo carregado";
+            }
+
+        } catch (error) {
+            console.log("Não foi possível carregar o bingo.");
+        }
+
+    }
+
+}
+
+// Criar novo bingo
+function newBingo() {
+
+    const confirmNew = confirm(
+        "Tens a certeza que queres começar um novo bingo? O atual será substituído."
+    );
+
+    if (!confirmNew) return;
+
+    cells = Array.from({length: 9}, () => ({
+        text: "",
+        done: false
+    }));
+
+    localStorage.removeItem("myBingo");
+
+    document.getElementById("saved").textContent =
+        "Novo bingo criado";
+
+    render();
+
+}
+
+// Iniciar
+loadBingo();
+render();
+
+</script>
+
+</body>
+</html>
